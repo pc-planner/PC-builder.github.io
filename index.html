@@ -1,166 +1,455 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Pavement Café Plan Builder v2</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js');
-      });
-    }
-  </script>
-  <script src="https://tailwindcss.com"></script>
-  <style>
-    @media print {
-      @page { size: A3 landscape; margin: 5mm; }
-      body { background: white !important; margin: 0; padding: 0; overflow: visible !important; height: auto !important; }
-      .no-print { display: none !important; }
-      .print-area { width: 100% !important; height: 100vh !important; padding: 0 !important; margin: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; }
-      svg#arch-sheet { width: 100% !important; height: auto !important; max-height: 98vh !important; box-shadow: none !important; border: 1px solid #000 !important; }
-      #photoUnderlay { display: none !important; }
-    }
-    svg text { user-select: none; font-family: 'Courier New', Courier, monospace; }
-    .draggable-item { cursor: grab; touch-action: none; }
-    .draggable-item:active { cursor: grabbing; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0f172a" />
+<title>Pavement Café Plan Builder v2</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js');});}
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:#e2e8f0;color:#1e293b;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+@media(min-width:1024px){body{flex-direction:row}}
+aside{width:100%;height:52%;background:#fff;border-bottom:1px solid #cbd5e1;display:flex;flex-direction:column;overflow-y:auto;z-index:10}
+@media(min-width:1024px){aside{width:390px;height:100%;border-bottom:none;border-right:1px solid #cbd5e1}}
+.hdr{background:#0f172a;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.hdr h1{font-size:15px;font-weight:700}.hdr p{font-size:11px;color:#94a3b8}
+.sec{padding:12px 14px;border-bottom:1px solid #e2e8f0}
+.sec h2{font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:8px;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+label{display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:2px}
+input[type="text"],input[type="number"],select{width:100%;padding:5px 8px;font-size:12px;border:1px solid #cbd5e1;border-radius:4px;background:#fff}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;padding:6px 8px;font-size:11px;font-weight:600;border-radius:4px}
+button:hover{background:#f1f5f9}
+.btn-dark{background:#1e293b;color:#fff;border-color:#1e293b;width:100%;padding:8px}
+.btn-dark:hover{background:#334155}
+.btn-green{background:#047857;color:#fff;border-color:#047857;width:100%;padding:10px;font-size:13px}
+.btn-green:hover{background:#065f46}
+.btn-red{background:#dc2626;color:#fff;border-color:#dc2626}
+.btn-warn{background:#fffbeb;border-color:#fcd34d}
+.box{padding:8px 10px;border-radius:4px;font-size:11px;line-height:1.4}
+.ok{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46}
+.bad{background:#fef2f2;border:1px solid #fca5a5;color:#991b1b}
+.sel-box{background:#eff6ff;border:1px solid #93c5fd;padding:8px;border-radius:4px;margin-top:8px}
+.hidden{display:none!important}
+main{flex:1;padding:12px;display:flex;align-items:center;justify-content:center;overflow:auto}
+svg#sheet{width:100%;height:100%;max-height:100%;background:#fff;box-shadow:0 10px 25px rgba(0,0,0,.15);border:1px solid #94a3b8;touch-action:none}
+svg text{user-select:none;font-family:"Courier New",Courier,monospace}
+.drag{cursor:grab;touch-action:none}.drag:active{cursor:grabbing}
+@media print{
+  @page{size:A3 landscape;margin:5mm}
+  body{background:#fff!important;display:block!important;height:auto!important;overflow:visible!important}
+  aside,.no-print{display:none!important}
+  main{padding:0!important;width:100%!important;height:98vh!important}
+  svg#sheet{box-shadow:none!important;border:1px solid #000!important;max-height:98vh!important}
+  #photoUnderlay{display:none!important}
+}
+</style>
 </head>
-<body class="bg-slate-100 text-slate-800 flex flex-col lg:flex-row h-screen overflow-hidden">
+<body>
+<aside class="no-print">
+  <div class="hdr">
+    <div><h1>Pavement Café Plan Builder v2</h1><p>1:50 Scale Architectural Site Plan</p></div>
+    <button onclick="window.print()" style="background:#059669;color:#fff;border:none">Export PDF</button>
+  </div>
 
-  <aside class="no-print w-full lg:w-[410px] bg-white border-b lg:border-b-0 lg:border-r border-slate-300 flex flex-col h-1/2 lg:h-full overflow-y-auto shadow-sm z-10">
-    <div class="p-3 bg-slate-900 text-white flex justify-between items-center">
-      <div>
-        <h1 class="text-base font-bold tracking-tight">Pavement Café Plan Builder v2</h1>
-        <p class="text-[11px] text-slate-300">1:50 Architectural Site Plan Tool</p>
-      </div>
-      <button onclick="window.print()" class="lg:hidden px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded">
-        Export PDF
-      </button>
+  <div class="sec">
+    <h2>1. Premises Details</h2>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <input id="bizName" type="text" value="The Corner Roast Café" placeholder="Business Name" />
+      <input id="bizAddress" type="text" value="12 Lisburn Road, Belfast, BT9 6AA" placeholder="Premises Address" />
     </div>
+  </div>
 
-    <div class="p-3.5 space-y-4 flex-1 text-xs">
-      <!-- 1. PREMISES DETAILS -->
-      <div>
-        <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">1. Premises Details</h2>
-        <div class="space-y-1.5">
-          <input id="bizName" type="text" value="The Corner Roast Café" placeholder="Business Name" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded" />
-          <input id="bizAddress" type="text" value="12 Lisburn Road, Belfast, BT9 6AA" placeholder="Premises Address" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded" />
-        </div>
-      </div>
-
-      <!-- 2. PREMISES SHAPE & DIMENSIONS -->
-      <div class="border-t pt-3">
-        <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">2. Premises Shape & Dimensions (m)</h2>
-        <div class="mb-2">
-          <label class="block text-[11px] font-medium text-slate-600 mb-1">Building Frontage Layout</label>
-          <select id="shapeMode" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded bg-white">
-            <option value="straight">Straight Frontage (Single Street)</option>
-            <option value="corner-left">Corner Left (L-Shape Wrap Left)</option>
-            <option value="corner-right">Corner Right (L-Shape Wrap Right)</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-[11px] font-medium text-slate-600">Main Frontage Width</label>
-            <input id="frontageW" type="number" step="0.1" min="2" max="14" value="6.5" class="w-full px-2 py-1 text-sm border border-slate-300 rounded" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-medium text-slate-600">Main Pavement Depth</label>
-            <input id="pavementD" type="number" step="0.1" min="1.5" max="7" value="4.2" class="w-full px-2 py-1 text-sm border border-slate-300 rounded" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-medium text-slate-600">Main Café Width</label>
-            <input id="cafeW" type="number" step="0.1" min="1" max="14" value="5.0" class="w-full px-2 py-1 text-sm border border-slate-300 rounded" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-medium text-slate-600">Main Café Depth</label>
-            <input id="cafeD" type="number" step="0.1" min="0.8" max="5" value="2.0" class="w-full px-2 py-1 text-sm border border-slate-300 rounded" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-medium text-slate-600">Café Offset from Left</label>
-            <input id="cafeOffset" type="number" step="0.1" min="0" max="10" value="0.7" class="w-full px-2 py-1 text-sm border border-slate-300 rounded" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-medium text-slate-600">Doorway Position (m)</label>
-            <input id="doorOffset" type="number" step="0.1" min="0" max="12" value="1.2" class="w-full px-2 py-1 text-sm border border-slate-300 rounded" />
-          </div>
-        </div>
-
-        <!-- CORNER RETURN INPUTS -->
-        <div id="cornerInputs" class="hidden mt-2.5 p-2.5 bg-slate-50 border border-slate-200 rounded space-y-2">
-          <div class="text-[11px] font-bold text-slate-700">Side Return Street Dimensions (m)</div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <div>
-              <label class="block text-[10px] text-slate-600">Return Length</label>
-              <input id="sideW" type="number" step="0.1" min="1.5" max="8" value="3.5" class="w-full px-1.5 py-1 text-xs border border-slate-300 rounded" />
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-600">Side Pavement</label>
-              <input id="sidePavementD" type="number" step="0.1" min="1.5" max="6" value="3.8" class="w-full px-1.5 py-1 text-xs border border-slate-300 rounded" />
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-600">Side Café Depth</label>
-              <input id="sideCafeD" type="number" step="0.1" min="0.8" max="4" value="1.6" class="w-full px-1.5 py-1 text-xs border border-slate-300 rounded" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3. COMPLIANCE BANNER -->
-      <div id="complianceBox" class="p-2.5 rounded border text-xs"></div>
-
-      <!-- 4. AUTO-ENCLOSING BARRIERS & ACCESS GAP -->
-      <div class="border-t pt-3">
-        <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">3. Auto-Enclosing Barriers & Access</h2>
-        <button onclick="autoEncloseBarriers()" class="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-white font-semibold rounded mb-2">
-          Auto-Enclose Café Perimeter
-        </button>
-        <div class="p-2 bg-slate-50 border border-slate-200 rounded space-y-2">
-          <label class="flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
-            <input id="hasAccessGap" type="checkbox" checked onchange="autoEncloseBarriers()" />
-            Include Entrance Opening in Front Barriers
-          </label>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[10px] text-slate-600">Opening Position (%)</label>
-              <input id="gapPos" type="range" min="15" max="85" value="50" oninput="autoEncloseBarriers()" class="w-full" />
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-600">Opening Width (m)</label>
-              <input id="gapWidth" type="number" step="0.1" min="0.8" max="3.0" value="1.2" onchange="autoEncloseBarriers()" class="w-full px-2 py-0.5 text-xs border border-slate-300 rounded" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 5. CUSTOM TABLE & CHAIR GENERATOR & MORE -->
-      <div class="border-t pt-3">
-        <!-- Content for custom tables, street obstacles, item inspector, site photo underlay, architectural SVG layout, and interactive script logic continues... -->
-        <!-- For the complete HTML code block, please refer to the structure initiated in Part 1 and standard element configurations. -->
+  <div class="sec">
+    <h2>2. Premises Shape & Dimensions (m)</h2>
+    <div style="margin-bottom:8px">
+      <label>Building Frontage Shape</label>
+      <select id="shapeMode">
+        <option value="straight">Straight Frontage (Single Street)</option>
+        <option value="corner-left">Corner Left (L-Shape Wrap Left)</option>
+        <option value="corner-right">Corner Right (L-Shape Wrap Right)</option>
+      </select>
+    </div>
+    <div class="grid2">
+      <div><label>Main Frontage Width</label><input id="frontageW" type="number" step="0.1" min="2" max="12" value="6.5" /></div>
+      <div><label>Main Pavement Depth</label><input id="pavementD" type="number" step="0.1" min="1.5" max="6.5" value="4.2" /></div>
+      <div><label>Main Café Width</label><input id="cafeW" type="number" step="0.1" min="1" max="12" value="5.0" /></div>
+      <div><label>Main Café Depth</label><input id="cafeD" type="number" step="0.1" min="0.8" max="5" value="2.0" /></div>
+      <div><label>Café Offset from Left</label><input id="cafeOffset" type="number" step="0.1" min="0" max="10" value="0.7" /></div>
+      <div><label>Doorway Position (m)</label><input id="doorOffset" type="number" step="0.1" min="0" max="11" value="1.2" /></div>
+    </div>
+    <div id="cornerInputs" class="hidden" style="margin-top:8px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px">
+      <label style="color:#0f172a;margin-bottom:6px">Side Return Street Dimensions (m)</label>
+      <div class="grid3">
+        <div><label>Return Length</label><input id="sideW" type="number" step="0.1" min="1.5" max="6" value="3.2" /></div>
+        <div><label>Side Pavement</label><input id="sidePavementD" type="number" step="0.1" min="1.5" max="5" value="3.8" /></div>
+        <div><label>Side Café Depth</label><input id="sideCafeD" type="number" step="0.1" min="0.8" max="3.5" value="1.6" /></div>
       </div>
     </div>
-    <div class="hidden lg:block p-3 border-t bg-slate-50">
-      <button onclick="window.print()" class="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded shadow">
-        Export Council-Ready PDF (A3)
-      </button>
+  </div>
+
+  <div class="sec"><div id="complianceBox" class="box ok"></div></div>
+
+  <div class="sec">
+    <h2>3. Auto-Enclosing Barriers & Access</h2>
+    <button class="btn-dark" onclick="autoEncloseBarriers()">Auto-Enclose Café Perimeter</button>
+    <div style="margin-top:8px;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-bottom:6px">
+        <input id="hasAccessGap" type="checkbox" checked onchange="autoEncloseBarriers()" /> Include Access Opening
+      </label>
+      <div class="grid2">
+        <div><label>Opening Position (%)</label><input id="gapPos" type="range" min="15" max="85" value="50" oninput="autoEncloseBarriers()" style="width:100%" /></div>
+        <div><label>Opening Width (m)</label><input id="gapWidth" type="number" step="0.1" min="0.8" max="3.0" value="1.2" onchange="autoEncloseBarriers()" /></div>
+      </div>
     </div>
-  </aside>
+  </div>
+  <div class="sec">
+    <h2>4. Custom Tables & Seating</h2>
+    <div class="grid2" style="margin-bottom:6px">
+      <div><label>Table Style</label><select id="newTableShape"><option value="round">Round (Ø0.7m)</option><option value="square">Square (0.9m)</option></select></div>
+      <div><label>Number of Chairs</label><input id="newChairCount" type="number" min="1" max="6" value="2" /></div>
+    </div>
+    <button onclick="addCustomTable()" style="width:100%;background:#eff6ff;border-color:#93c5fd;color:#1e3a8a">+ Add Table with Custom Chairs</button>
+  </div>
+  <div class="sec">
+    <h2>5. Barriers & Street Obstacles</h2>
+    <div class="grid2">
+      <button onclick="addItem('barrier')">+ Barrier (1.5m)</button>
+      <button onclick="addItem('planter')">+ Planter (1.0m)</button>
+      <button class="btn-warn" onclick="addItem('bin')">+ Litter Bin</button>
+      <button class="btn-warn" onclick="addItem('phonebox')">+ Phone Box</button>
+      <button class="btn-warn" onclick="addItem('elecbox')">+ Electric Box</button>
+      <button class="btn-warn" onclick="addItem('streetlight')">+ Street Light</button>
+      <button class="btn-warn" onclick="addItem('tree')">+ Tree Pit</button>
+      <button class="btn-warn" onclick="addItem('tactile')">+ Tactile Paving</button>
+    </div>
+    <div id="selectedControls" class="sel-box hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <strong id="selTitle" style="font-size:11px;color:#1e3a8a">Selected Item</strong>
+        <div style="display:flex;gap:4px">
+          <button onclick="rotateSelected()">Rotate 45°</button>
+          <button class="btn-red" onclick="deleteSelected()">Delete</button>
+        </div>
+      </div>
+      <div id="selChairEdit" class="hidden" style="margin-top:6px">
+        <label>Chairs at Selected Table (1–6)</label>
+        <input id="editChairs" type="number" min="1" max="6" onchange="updateSelectedChairs(this.value)" />
+      </div>
+      <div id="selSizeEdit" class="hidden grid2" style="margin-top:6px">
+        <div><label>Width (m)</label><input id="editW" type="number" step="0.1" min="0.4" max="6" onchange="updateSelectedSize()" /></div>
+        <div><label>Depth (m)</label><input id="editD" type="number" step="0.1" min="0.1" max="4" onchange="updateSelectedSize()" /></div>
+      </div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>6. Site Photo Underlay (Optional)</h2>
+    <div style="display:flex;gap:6px">
+      <label style="flex:1;text-align:center;padding:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer">
+        📷 Snap / Upload Pavement Photo
+        <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+      </label>
+      <button id="clearPhotoBtn" class="hidden btn-red" onclick="clearPhoto()">Hide</button>
+    </div>
+  </div>
+  <div style="padding:12px 14px;background:#f8fafc">
+    <button class="btn-green" onclick="window.print()">Export Council-Ready PDF (A3)</button>
+  </div>
+</aside>
 
-  <!-- ARCHITECTURAL SHEET -->
-  <main class="print-area flex-1 p-2 sm:p-4 overflow-auto flex items-center justify-center bg-slate-200">
-    <svg id="arch-sheet" viewBox="0 0 1400 990" class="w-full h-full max-h-full bg-white shadow-xl border border-slate-400 touch-none">
-      <!-- SVG definitions, layout layers, north arrow, key/legend, and title block -->
-    </svg>
-  </main>
+<main>
+  <svg id="sheet" viewBox="0 0 1400 990">
+    <defs>
+      <pattern id="wallHatch" width="12" height="12" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="12" stroke="#334155" stroke-width="1.5" />
+      </pattern>
+      <pattern id="paveDots" width="20" height="20" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="0.6" fill="#cbd5e1" />
+      </pattern>
+      <pattern id="tactileHatch" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#fef08a" />
+        <circle cx="5" cy="5" r="2.2" fill="#ca8a04" />
+      </pattern>
+    </defs>
+    <rect x="20" y="20" width="1360" height="950" fill="none" stroke="#000" stroke-width="2" />
+    <rect x="28" y="28" width="1344" height="934" fill="none" stroke="#000" stroke-width="0.75" />
+    <image id="photoUnderlay" x="160" y="180" width="650" height="420" opacity="0.28" preserveAspectRatio="xMidYMid slice" class="hidden" />
+    <g id="drawingLayer"></g>
+    <g id="itemsLayer"></g>
+    <!-- North Arrow & Scale Bar -->
+    <g transform="translate(65, 860)">
+      <circle cx="25" cy="25" r="22" fill="none" stroke="#000" stroke-width="1.5" />
+      <polygon points="25,4 18,32 25,26 32,32" fill="#000" />
+      <text x="25" y="62" text-anchor="middle" font-size="12" font-weight="bold">NORTH</text>
+      <g transform="translate(80, 15)">
+        <text x="0" y="-6" font-size="11" font-weight="bold">SCALE 1:50 @ A3 (METERS)</text>
+        <rect x="0" y="0" width="100" height="8" fill="#000" stroke="#000" />
+        <rect x="100" y="0" width="100" height="8" fill="#fff" stroke="#000" />
+        <rect x="200" y="0" width="100" height="8" fill="#000" stroke="#000" />
+        <rect x="300" y="0" width="100" height="8" fill="#fff" stroke="#000" />
+        <rect x="400" y="0" width="100" height="8" fill="#000" stroke="#000" />
+        <text x="0" y="22" font-size="11" text-anchor="middle">0</text>
+        <text x="100" y="22" font-size="11" text-anchor="middle">1m</text>
+        <text x="200" y="22" font-size="11" text-anchor="middle">2m</text>
+        <text x="300" y="22" font-size="11" text-anchor="middle">3m</text>
+        <text x="400" y="22" font-size="11" text-anchor="middle">4m</text>
+        <text x="500" y="22" font-size="11" text-anchor="middle">5m</text>
+      </g>
+    </g>
 
-  <script>
-    // Core application script logic for scaling, item drag-and-drop, barriers, and rendering.
-  </script>
+              <g transform="translate(1070, 45)">
+      <rect x="0" y="0" width="290" height="165" fill="#fff" stroke="#000" stroke-width="1" />
+      <text x="12" y="18" font-size="11" font-weight="bold">KEY / LEGEND</text>
+      <rect x="12" y="28" width="26" height="12" fill="url(#wallHatch)" stroke="#000" />
+      <text x="46" y="38" font-size="10.5">Existing Building Frontage</text>
+      <rect x="12" y="48" width="26" height="12" fill="rgba(220,38,38,0.06)" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,2" />
+      <text x="46" y="58" font-size="10.5">Proposed Licensed Café Area</text>
+      <line x1="12" y1="74" x2="38" y2="74" stroke="#000" stroke-width="3" />
+      <text x="46" y="78" font-size="10.5">Kerb Edge / Carriageway</text>
+      <rect x="12" y="88" width="26" height="12" fill="rgba(16,185,129,0.12)" stroke="#059669" stroke-width="0.8" />
+      <text x="46" y="98" font-size="10.5">Clear Pedestrian Footway</text>
+      <path d="M 12 124 L 12 108 A 16 16 0 0 1 28 124 Z" fill="none" stroke="#2563eb" stroke-dasharray="2,2" />
+      <text x="46" y="120" font-size="10.5">Entrance / Exit Clearance</text>
+      <rect x="12" y="130" width="26" height="12" fill="url(#tactileHatch)" stroke="#ca8a04" />
+      <text x="46" y="140" font-size="10.5">Tactile Paving Zone</text>
+      <text x="12" y="158" font-size="9.5" fill="#475569">All dimensions in meters (m)</text>
+    </g>
+    <g transform="translate(950, 770)">
+      <rect x="0" y="0" width="422" height="192" fill="#fff" stroke="#000" stroke-width="1.5" />
+      <line x1="0" y1="36" x2="422" y2="36" stroke="#000" />
+      <line x1="0" y1="76" x2="422" y2="76" stroke="#000" />
+      <line x1="0" y1="144" x2="422" y2="144" stroke="#000" />
+      <line x1="210" y1="144" x2="210" y2="192" stroke="#000" />
+      <text x="10" y="14" font-size="9" fill="#475569">DRAWING TITLE</text>
+      <text x="10" y="29" font-size="13" font-weight="bold">PROPOSED PAVEMENT CAFÉ SITE PLAN</text>
+      <text x="10" y="50" font-size="9" fill="#475569">APPLICANT / PREMISES</text>
+      <text id="tbBizName" x="10" y="64" font-size="11" font-weight="bold">The Corner Roast Café</text>
+      <text id="tbAddress" x="10" y="73" font-size="9.5">12 Lisburn Road, Belfast, BT9 6AA</text>
+      <text x="10" y="90" font-size="9" fill="#475569">PROPOSED FURNITURE SCHEDULE</text>
+      <text id="tbScheduleLine1" x="10" y="106" font-size="10.5">• Tables: 0   |   Chairs: 0</text>
+      <text id="tbScheduleLine2" x="10" y="122" font-size="10.5">• Removable Barriers: 0   |   Planters: 0</text>
+      <text id="tbWalkwaySummary" x="10" y="137" font-size="10" font-weight="bold">• Min. Unobstructed Footway: 2.20m</text>
+      <text x="10" y="158" font-size="9" fill="#475569">SCALE</text>
+      <text x="10" y="178" font-size="12" font-weight="bold">1:50 @ A3</text>
+      <text x="220" y="158" font-size="9" fill="#475569">DATE</text>
+      <text id="tbDate" x="220" y="178" font-size="12" font-weight="bold"></text>
+    </g>
+  </svg>
+</main>
+<script>
+const SCALE=100,ORIGIN_X=340,ORIGIN_Y=180;
+let items=[
+  {id:1,type:'table',shape:'round',chairs:2,x:440,y:270,rot:0},
+  {id:2,type:'table',shape:'round',chairs:2,x:610,y:270,rot:0}
+];
+let selId=null,dragItem=null,dragOff={x:0,y:0};
+const svg=document.getElementById('sheet'),drawL=document.getElementById('drawingLayer'),itemL=document.getElementById('itemsLayer'),photo=document.getElementById('photoUnderlay');
+document.getElementById('tbDate').textContent=new Date().toLocaleDateString('en-GB');
+
+['bizName','bizAddress','shapeMode','frontageW','pavementD','cafeW','cafeD','cafeOffset','doorOffset','sideW','sidePavementD','sideCafeD'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',renderAll);
+});
+
+document.getElementById('photoInput').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{photo.setAttribute('href',ev.target.result);photo.classList.remove('hidden');document.getElementById('clearPhotoBtn').classList.remove('hidden');};
+  r.readAsDataURL(f);
+});
+function clearPhoto(){photo.classList.add('hidden');document.getElementById('clearPhotoBtn').classList.add('hidden');}
+
+function dimLine(x1,y1,x2,y2,lbl,off=-25,vert=false){
+  let lx1=vert?x1+off:x1,ly1=vert?y1:y1+off,lx2=vert?x2+off:x2,ly2=vert?y2:y2+off;
+  let mx=(lx1+lx2)/2,my=(ly1+ly2)/2;
+  return `<g stroke="#000" stroke-width="0.9"><line x1="${x1}" y1="${y1}" x2="${lx1}" y2="${ly1}" stroke-dasharray="2,2" stroke="#64748b"/><line x1="${x2}" y1="${y2}" x2="${lx2}" y2="${ly2}" stroke-dasharray="2,2" stroke="#64748b"/><line x1="${lx1}" y1="${ly1}" x2="${lx2}" y2="${ly2}"/><line x1="${lx1-5}" y1="${ly1+5}" x2="${lx1+5}" y2="${ly1-5}" stroke-width="1.5"/><line x1="${lx2-5}" y1="${ly2+5}" x2="${lx2+5}" y2="${ly2-5}" stroke-width="1.5"/></g><rect x="${mx-24}" y="${my-8}" width="48" height="15" fill="#fff"/><text x="${mx}" y="${my+3}" text-anchor="middle" font-size="10.5" font-weight="bold">${lbl}</text>`;
+}
+function getDims(){
+  const mode=document.getElementById('shapeMode').value;
+  document.getElementById('cornerInputs').classList.toggle('hidden',mode==='straight');
+  const fW=parseFloat(document.getElementById('frontageW').value)||6.5;
+  const pD=parseFloat(document.getElementById('pavementD').value)||4.2;
+  const cW=Math.min(parseFloat(document.getElementById('cafeW').value)||5.0,fW);
+  const cD=Math.min(parseFloat(document.getElementById('cafeD').value)||2.0,pD);
+  const cOff=Math.min(parseFloat(document.getElementById('cafeOffset').value)||0,fW-cW);
+  const dOff=Math.min(parseFloat(document.getElementById('doorOffset').value)||1.2,fW-1);
+  const sW=parseFloat(document.getElementById('sideW').value)||3.2;
+  const sPD=parseFloat(document.getElementById('sidePavementD').value)||3.8;
+  const sCD=Math.min(parseFloat(document.getElementById('sideCafeD').value)||1.6,sPD);
+  return {mode,fW,pD,cW,cD,cOff,dOff,sW,sPD,sCD};
+}
+
+function renderAll(){
+  const biz=document.getElementById('bizName').value||'Unnamed Premises';
+  const addr=document.getElementById('bizAddress').value||'';
+  const d=getDims();
+  const clearMain=+(d.pD-d.cD).toFixed(2);
+  const clearSide=d.mode==='straight'?99:+(d.sPD-d.sCD).toFixed(2);
+  const minClear=Math.min(clearMain,clearSide);
+  const ok=minClear>=2.0;
+
+  document.getElementById('tbBizName').textContent=biz;
+  document.getElementById('tbAddress').textContent=addr;
+  document.getElementById('tbWalkwaySummary').textContent=`• Min. Unobstructed Footway: ${minClear.toFixed(2)}m ${ok?'(COMPLIANT)':'(UNDER 2.0m)'}`;
+  const cb=document.getElementById('complianceBox');
+  cb.className=ok?'box ok':'box bad';
+  cb.innerHTML=ok?`<strong>✅ Footway Compliant (${minClear.toFixed(2)}m clear)</strong><br/>Meets standard 2.00m unobstructed pedestrian corridor.`:`<strong>⚠️ Footway Warning (${minClear.toFixed(2)}m clear)</strong><br/>Minimum <strong>2.00m</strong> unobstructed footway normally required.`;
+
+  const wPx=d.fW*SCALE,dPx=d.pD*SCALE,cwPx=d.cW*SCALE,cdPx=d.cD*SCALE,offPx=d.cOff*SCALE,doorPx=d.dOff*SCALE;
+  const swPx=d.sW*SCALE,spdPx=d.sPD*SCALE,scdPx=d.sCD*SCALE;
+  photo.setAttribute('x',ORIGIN_X);photo.setAttribute('y',ORIGIN_Y);photo.setAttribute('width',wPx);photo.setAttribute('height',dPx);
+
+  let h=`<rect x="${ORIGIN_X}" y="${ORIGIN_Y}" width="${wPx}" height="${dPx}" fill="url(#paveDots)"/>`;
+  const wCol=ok?'rgba(16,185,129,0.07)':'rgba(239,68,68,0.14)';
+  h+=`<rect x="${ORIGIN_X}" y="${ORIGIN_Y+cdPx}" width="${wPx}" height="${dPx-cdPx}" fill="${wCol}"/>`;
+  h+=`<text x="${ORIGIN_X+wPx/2}" y="${ORIGIN_Y+cdPx+(dPx-cdPx)/2+4}" text-anchor="middle" font-size="11.5" fill="${ok?'#065f46':'#b91c1c'}" font-weight="bold">UNOBSTRUCTED FOOTWAY (${clearMain.toFixed(2)}m)</text>`;
+
+  h+=`<rect x="${ORIGIN_X}" y="${ORIGIN_Y-35}" width="${wPx}" height="35" fill="url(#wallHatch)" stroke="#000" stroke-width="2"/>`;
+  h+=`<text x="${ORIGIN_X+wPx/2}" y="${ORIGIN_Y-13}" text-anchor="middle" font-size="11.5" font-weight="bold">BUILDING FRONTAGE (${biz.toUpperCase()})</text>`;
+  h+=`<rect x="${ORIGIN_X+doorPx}" y="${ORIGIN_Y-35}" width="100" height="35" fill="#fff" stroke="#000" stroke-width="1.5"/>`;
+  h+=`<path d="M ${ORIGIN_X+doorPx} ${ORIGIN_Y} L ${ORIGIN_X+doorPx} ${ORIGIN_Y+100} A 100 100 0 0 0 ${ORIGIN_X+doorPx+100} ${ORIGIN_Y}" fill="rgba(37,99,235,0.06)" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+
+  h+=`<rect x="${ORIGIN_X+offPx}" y="${ORIGIN_Y}" width="${cwPx}" height="${cdPx}" fill="rgba(220,38,38,0.04)" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="8,5"/>`;
+  h+=`<line x1="${ORIGIN_X-25}" y1="${ORIGIN_Y+dPx}" x2="${ORIGIN_X+wPx+25}" y2="${ORIGIN_Y+dPx}" stroke="#000" stroke-width="3"/>`;
+  h+=`<text x="${ORIGIN_X+wPx/2}" y="${ORIGIN_Y+dPx+22}" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#334155">MAIN KERB EDGE / CARRIAGEWAY</text>`;
+
+  h+=dimLine(ORIGIN_X,ORIGIN_Y-35,ORIGIN_X+wPx,ORIGIN_Y-35,`${d.fW.toFixed(2)}m`,-24,false);
+  h+=dimLine(ORIGIN_X+offPx,ORIGIN_Y,ORIGIN_X+offPx+cwPx,ORIGIN_Y,`${d.cW.toFixed(2)}m`,16,false);
+  h+=dimLine(ORIGIN_X+wPx,ORIGIN_Y,ORIGIN_X+wPx,ORIGIN_Y+cdPx,`${d.cD.toFixed(2)}m`,32,true);
+  h+=dimLine(ORIGIN_X+wPx,ORIGIN_Y+cdPx,ORIGIN_X+wPx,ORIGIN_Y+dPx,`${clearMain.toFixed(2)}m`,32,true);
+
+  if(d.mode==='corner-left'){
+    const sx=ORIGIN_X-spdPx,sy=ORIGIN_Y-swPx;
+    h+=`<rect x="${sx}" y="${sy}" width="${spdPx}" height="${swPx+dPx}" fill="url(#paveDots)"/>`;
+    h+=`<rect x="${sx}" y="${sy}" width="${spdPx-scdPx}" height="${swPx+dPx}" fill="${wCol}"/>`;
+    h+=`<rect x="${ORIGIN_X}" y="${sy}" width="35" height="${swPx}" fill="url(#wallHatch)" stroke="#000" stroke-width="2"/>`;
+    h+=`<rect x="${ORIGIN_X-scdPx}" y="${sy}" width="${scdPx}" height="${swPx}" fill="rgba(220,38,38,0.04)" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="8,5"/>`;
+    h+=`<line x1="${sx}" y1="${sy-20}" x2="${sx}" y2="${ORIGIN_Y+dPx}" stroke="#000" stroke-width="3"/>`;
+    h+=dimLine(sx,sy,ORIGIN_X,sy,`${d.sPD.toFixed(2)}m`,-20,false);
+  } else if(d.mode==='corner-right'){
+    const sx=ORIGIN_X+wPx,sy=ORIGIN_Y-swPx;
+    h+=`<rect x="${sx}" y="${sy}" width="${spdPx}" height="${swPx+dPx}" fill="url(#paveDots)"/>`;
+    h+=`<rect x="${sx+scdPx}" y="${sy}" width="${spdPx-scdPx}" height="${swPx+dPx}" fill="${wCol}"/>`;
+    h+=`<rect x="${sx-35}" y="${sy}" width="35" height="${swPx}" fill="url(#wallHatch)" stroke="#000" stroke-width="2"/>`;
+    h+=`<rect x="${sx}" y="${sy}" width="${scdPx}" height="${swPx}" fill="rgba(220,38,38,0.04)" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="8,5"/>`;
+    h+=`<line x1="${sx+spdPx}" y1="${sy-20}" x2="${sx+spdPx}" y2="${ORIGIN_Y+dPx}" stroke="#000" stroke-width="3"/>`;
+    h+=dimLine(sx,sy,sx+spdPx,sy,`${d.sPD.toFixed(2)}m`,-20,false);
+  }
+  drawL.innerHTML=h;renderItems();
+}
+function placeBarrierRun(x1,y1,x2,y2,withGap=false){
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)*180/Math.PI;
+  if(len<30)return;
+  const gapOn=withGap&&document.getElementById('hasAccessGap').checked;
+  const gW=(parseFloat(document.getElementById('gapWidth').value)||1.2)*SCALE;
+  const gPos=(parseFloat(document.getElementById('gapPos').value)||50)/100;
+  if(!gapOn||len<=gW+40){
+    const segs=Math.max(1,Math.round(len/150)),sLen=len/segs;
+    for(let i=0;i<segs;i++){
+      const t=(i+0.5)/segs;
+      items.push({id:Date.now()+Math.random(),type:'barrier',w:+(sLen/SCALE).toFixed(2),d:0.1,x:x1+dx*t,y:y1+dy*t,rot:ang,auto:true});
+    }
+  } else {
+    const gStart=Math.max(20,Math.min(len-gW-20,len*gPos-gW/2)),gEnd=gStart+gW;
+    placeBarrierRun(x1,y1,x1+dx*(gStart/len),y1+dy*(gStart/len),false);
+    placeBarrierRun(x1+dx*(gEnd/len),y1+dy*(gEnd/len),x2,y2,false);
+  }
+}
+
+function autoEncloseBarriers(){
+  items=items.filter(i=>!i.auto);
+  const d=getDims(),x0=ORIGIN_X+d.cOff*SCALE,y0=ORIGIN_Y,x1=x0+d.cW*SCALE,y1=y0+d.cD*SCALE;
+  placeBarrierRun(x0,y1,x1,y1,true);
+  if(d.mode!=='corner-left')placeBarrierRun(x0,y0,x0,y1,false);
+  if(d.mode!=='corner-right')placeBarrierRun(x1,y0,x1,y1,false);
+  if(d.mode==='corner-left'){
+    const sx0=ORIGIN_X-d.sCD*SCALE,sy0=ORIGIN_Y-d.sW*SCALE;
+    placeBarrierRun(sx0,sy0,sx0,y0,false);
+    placeBarrierRun(sx0,sy0,ORIGIN_X,sy0,false);
+    if(sx0<x0)placeBarrierRun(sx0,y0,x0,y0,false);
+  } else if(d.mode==='corner-right'){
+    const sx1=ORIGIN_X+d.fW*SCALE+d.sCD*SCALE,sy0=ORIGIN_Y-d.sW*SCALE;
+    placeBarrierRun(sx1,sy0,sx1,y0,false);
+    placeBarrierRun(ORIGIN_X+d.fW*SCALE,sy0,sx1,sy0,false);
+    if(sx1>x1)placeBarrierRun(x1,y0,sx1,y0,false);
+  }
+  renderItems();
+}
+function getItemSVG(it){
+  const s=it.id===selId?'#2563eb':'#000',sw=it.id===selId?'2.5':'1.2';
+  const w=(it.w||1)*SCALE,d=(it.d||1)*SCALE;
+  if(it.type==='table'){
+    let cSVG='',n=Math.min(6,Math.max(1,it.chairs||2));
+    if(it.shape==='round'){
+      for(let i=0;i<n;i++){const a=(i*360/n)*Math.PI/180,cx=Math.cos(a)*46,cy=Math.sin(a)*46;cSVG+=`<rect x="-12" y="-7" width="24" height="14" fill="#fff" stroke="${s}" stroke-width="${sw}" transform="translate(${cx},${cy}) rotate(${i*360/n+90})"/>`;}
+      return `${cSVG}<circle cx="0" cy="0" r="35" fill="#fff" stroke="${s}" stroke-width="${sw}"/><text x="0" y="3" text-anchor="middle" font-size="8" fill="#475569">Ø0.7m</text>`;
+    } else {
+      const pts=[[-52,0],[52,0],[0,-52],[0,52],[-24,-52],[24,52]];
+      for(let i=0;i<n;i++){const [cx,cy]=pts[i],rot=Math.abs(cy)>30?0:90;cSVG+=`<rect x="-13" y="-6" width="26" height="12" fill="#fff" stroke="${s}" stroke-width="${sw}" transform="translate(${cx},${cy}) rotate(${rot})"/>`;}
+      return `${cSVG}<rect x="-42" y="-42" width="84" height="84" fill="#fff" stroke="${s}" stroke-width="${sw}"/><text x="0" y="3" text-anchor="middle" font-size="8" fill="#475569">0.9m</text>`;
+    }
+  }
+  if(it.type==='barrier')return `<rect x="${-w/2}" y="-5" width="${w}" height="10" fill="#e2e8f0" stroke="${s}" stroke-width="${sw}"/><circle cx="${-w/2}" cy="0" r="5" fill="#000"/><circle cx="${w/2}" cy="0" r="5" fill="#000"/>`;
+  if(it.type==='planter')return `<rect x="${-w/2}" y="${-d/2}" width="${w}" height="${d}" fill="#f1f5f9" stroke="${s}" stroke-width="${sw}"/><circle cx="${-w/4}" cy="0" r="11" fill="none" stroke="#16a34a"/><circle cx="0" cy="0" r="13" fill="none" stroke="#16a34a"/><circle cx="${w/4}" cy="0" r="11" fill="none" stroke="#16a34a"/>`;
+  if(it.type==='tactile')return `<rect x="${-w/2}" y="${-d/2}" width="${w}" height="${d}" fill="url(#tactileHatch)" stroke="${it.id===selId?'#2563eb':'#ca8a04'}" stroke-width="${sw}"/><text x="0" y="3" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#854d0e">TACTILE ${it.w.toFixed(1)}x${it.d.toFixed(1)}m</text>`;
+  if(it.type==='bin')return `<circle cx="0" cy="0" r="55" fill="rgba(245,158,11,0.1)" stroke="#d97706" stroke-dasharray="3,3"/><circle cx="0" cy="0" r="24" fill="#e2e8f0" stroke="${s}" stroke-width="${sw}"/><text x="0" y="3" text-anchor="middle" font-size="8" font-weight="bold">BIN</text>`;
+  if(it.type==='phonebox')return `<rect x="-80" y="-80" width="160" height="160" fill="rgba(245,158,11,0.1)" stroke="#d97706" stroke-dasharray="3,3"/><rect x="-45" y="-45" width="90" height="90" fill="#fee2e2" stroke="${s}" stroke-width="${sw}"/><text x="0" y="3" text-anchor="middle" font-size="8" font-weight="bold">PHONE</text>`;
+  if(it.type==='elecbox')return `<rect x="-90" y="-55" width="180" height="110" fill="rgba(245,158,11,0.1)" stroke="#d97706" stroke-dasharray="3,3"/><rect x="-60" y="-25" width="120" height="50" fill="#e2e8f0" stroke="${s}" stroke-width="${sw}"/><line x1="-60" y1="-25" x2="60" y2="25" stroke="#64748b"/><text x="0" y="3" text-anchor="middle" font-size="8" font-weight="bold">ELEC BOX</text>`;
+  if(it.type==='streetlight')return `<circle cx="0" cy="0" r="55" fill="rgba(245,158,11,0.1)" stroke="#d97706" stroke-dasharray="3,3"/><circle cx="0" cy="0" r="12" fill="#000"/><text x="0" y="24" text-anchor="middle" font-size="8" font-weight="bold">LIGHT</text>`;
+  if(it.type==='tree')return `<rect x="-60" y="-60" width="120" height="120" fill="rgba(245,158,11,0.1)" stroke="#d97706" stroke-dasharray="4,3"/><circle cx="0" cy="0" r="16" fill="#78350f"/><text x="0" y="30" text-anchor="middle" font-size="8.5" font-weight="bold">TREE PIT</text>`;
+  return '';
+}
+
+
+function renderItems(){
+  itemL.innerHTML='';let t=0,c=0,b=0,p=0;
+  items.forEach(it=>{
+    if(it.type==='table'){t++;c+=(it.chairs||2);}
+    if(it.type==='barrier')b++;
+    if(it.type==='planter')p++;
+    const g=document.createElementNS('http://w3.org');
+    g.setAttribute('class','drag');g.setAttribute('transform',`translate(${it.x},${it.y}) rotate(${it.rot})`);
+    g.innerHTML=getItemSVG(it);
+    g.addEventListener('pointerdown',e=>{
+      e.stopPropagation();selId=it.id;dragItem=it;const pt=svgPt(e);dragOff={x:pt.x-it.x,y:pt.y-it.y};
+      updateSelPanel();renderItems();
+    });
+    itemL.appendChild(g);
+  });
+  document.getElementById('tbScheduleLine1').textContent=`• Tables: ${t}   |   Chairs: ${c}`;
+  document.getElementById('tbScheduleLine2').textContent=`• Removable Barriers: ${b}   |   Planters: ${p}`;
+}
+
+function updateSelPanel(){
+  const it=items.find(i=>i.id===selId),box=document.getElementById('selectedControls');
+  if(!it){box.classList.add('hidden');return;}
+  box.classList.remove('hidden');
+  document.getElementById('selTitle').textContent=`Selected: ${it.type.toUpperCase()}`;
+  document.getElementById('selChairEdit').classList.toggle('hidden',it.type!=='table');
+  if(it.type==='table')document.getElementById('editChairs').value=it.chairs||2;
+  const sz=it.type==='tactile'||it.type==='barrier'||it.type==='planter';
+  document.getElementById('selSizeEdit').classList.toggle('hidden',!sz);
+  if(sz){document.getElementById('editW').value=it.w||1;document.getElementById('editD').value=it.d||0.4;}
+}
+
+function addCustomTable(){items.push({id:Date.now(),type:'table',shape:document.getElementById('newTableShape').value,chairs:parseInt(document.getElementById('newChairCount').value)||2,x:460,y:280,rot:0});selId=items[items.length-1].id;updateSelPanel();renderItems();}
+function addItem(type){const def={barrier:{w:1.5,d:0.1},planter:{w:1.0,d:0.4},tactile:{w:2.4,d:1.2}};const d=def[type]||{};items.push({id:Date.now(),type,w:d.w,d:d.d,x:480,y:340,rot:0});selId=items[items.length-1].id;updateSelPanel();renderItems();}
+function updateSelectedChairs(v){const it=items.find(i=>i.id===selId);if(it){it.chairs=Math.min(6,Math.max(1,parseInt(v)||2));renderItems();}}
+function updateSelectedSize(){const it=items.find(i=>i.id===selId);if(it){it.w=parseFloat(document.getElementById('editW').value)||it.w;it.d=parseFloat(document.getElementById('editD').value)||it.d;renderItems();}}
+function rotateSelected(){const it=items.find(i=>i.id===selId);if(it){it.rot=(it.rot+45)%360;renderItems();}}
+function deleteSelected(){items=items.filter(i=>i.id!==selId);selId=null;updateSelPanel();renderItems();}
+function svgPt(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+svg.addEventListener('pointermove',e=>{if(!dragItem)return;const pt=svgPt(e);dragItem.x=Math.round((pt.x-dragOff.x)/10)*10;dragItem.y=Math.round((pt.y-dragOff.y)/10)*10;renderItems();});
+window.addEventListener('pointerup',()=>{dragItem=null;});
+svg.addEventListener('pointerdown',e=>{if(e.target===svg){selId=null;updateSelPanel();renderItems();}});
+renderAll();
+</script>
 </body>
 </html>
+
+
