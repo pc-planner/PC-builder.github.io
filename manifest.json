@@ -1,13 +1,13 @@
 {
   "id": "./",
-  "name": "Belfast Pavement Café Plan Builder",
-  "short_name": "Café Planner",
-  "description": "A 1:50 scale site layout builder for pavement café licence applications.",
+  "name": "Belfast Pavement Caf\u00e9 Plan Builder",
+  "short_name": "Caf\u00e9 Planner",
+  "description": "1:50 scale architectural site plan builder for pavement caf\u00e9 licence applications.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f1f5f9",
+  "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
     {
