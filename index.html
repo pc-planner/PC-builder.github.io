@@ -446,16 +446,18 @@
         <div class="section-title">3. Premises shape &amp; access</div>
         <div class="v2-panel">
           <div class="v2-field"><label for="siteShape">Frontage / corner configuration</label><select id="siteShape"><option value="straight">Straight frontage</option><option value="leftL">Left-hand L-shaped corner</option><option value="rightL">Right-hand L-shaped corner</option><option value="chamfer">Chamfered / angled corner</option></select></div>
-          <div class="v2-row"><div class="v2-field"><label for="returnW">Side return (m)</label><input id="returnW" type="number" min="0.5" max="8" step="0.1" value="3.0"></div><div class="v2-field"><label for="returnD">Return depth (m)</label><input id="returnD" type="number" min="0.5" max="8" step="0.1" value="2.0"></div></div>
+          <div class="v2-row"><div class="v2-field"><label for="returnW">Side return (m)</label><input id="returnW" type="number" min="0.5" max="8" step="0.1" value="3.0"></div><div class="v2-field"><label for="returnD">Side pavement depth (m)</label><input id="returnD" type="number" min="0.5" max="8" step="0.1" value="2.0"></div></div>
           <div class="v2-field"><label for="clearanceTarget">Indicative clear-route target (m)</label><input id="clearanceTarget" type="number" min="0" max="5" step="0.1" value="2.0"></div>
-          <p class="v2-help">The clearance figure is a planning prompt only, not a statement of Belfast City Council policy or a legal minimum. Confirm the applicable requirement with the licensing authority.</p>
+          <div class="v2-field"><label>Café location</label><select id="cafeLocation"><option value="front">Front only</option><option value="side">Side only</option><option value="both">Front and side</option></select></div><div class="v2-row"><div><label>Side café length (m)</label><input id="sideLength" type="number" min="0.1" step="any" value="2"></div><div><label>Side café depth (m)</label><input id="sideDepth" type="number" min="0.1" step="any" value="1.5"></div></div><label>Boundary snapping</label><select id="snapSize"><option value="10">100 mm</option><option value="5">50 mm</option><option value="1">10 mm</option></select><p class="v2-help">Drag the red boundary handles or enter exact dimensions. Side café starts at the corner.</p><button type="button" id="undoGeometry">Undo boundary edit</button> <button type="button" id="redoGeometry">Redo boundary edit</button><p class="v2-help">The clearance figure is a planning prompt only, not a statement of Belfast City Council policy or a legal minimum. Confirm the applicable requirement with the licensing authority.</p>
         </div>
       </div>
       <div class="section">
         <div class="section-title">4. Enclosure &amp; tactile paving</div>
         <div class="v2-panel">
           <label style="display:flex;gap:8px;align-items:center"><input id="autoBarrier" type="checkbox" checked style="width:auto"> Draw removable barrier enclosure automatically</label>
-          <div class="v2-row"><div class="v2-field"><label for="barrierGap">Access opening (m)</label><input id="barrierGap" type="number" min="0" max="3" step="0.1" value="0.9"></div><div class="v2-field"><label for="barrierSide">Opening side</label><select id="barrierSide"><option value="front">Front / kerb side</option><option value="left">Left side</option><option value="right">Right side</option></select></div></div>
+          <div class="v2-row"><div class="v2-field"><label for="barrierGap">Access opening (m)</label><input id="barrierGap" type="number" min="0" step="any" value="0.9"></div><div class="v2-field"><label for="barrierSide">Opening side</label><select id="barrierSide"><option value="front">Front / kerb side</option><option value="left">Left side</option><option value="right">Right side</option></select></div></div>
+          <div class="v2-row"><div class="v2-field"><label for="barrierLength">Fixed barrier length (m)</label><input id="barrierLength" type="number" min="0.1" step="any" value="1.5"></div><div class="v2-field"><label for="barrierDepth">Barrier footprint depth (m)</label><input id="barrierDepth" type="number" min="0.01" step="any" value="0.4"></div></div>
+          <div class="v2-field"><label for="barrierPosition">Opening position (between panels)</label><input id="barrierPosition" type="range" min="0" max="1" step="1" value="0"><button type="button" onclick="document.getElementById('barrierPosition').value=Math.floor(Number(document.getElementById('barrierPosition').max)/2);renderAll()">Centre opening</button></div><div id="extraOpenings"></div><button type="button" id="addOpening">Add access opening</button><p id="barrierSummary" class="v2-help" aria-live="polite"></p>
           <label style="display:flex;gap:8px;align-items:center"><input id="tactileOn" type="checkbox" style="width:auto"> Show tactile paving zone</label>
           <div class="v2-field"><label for="tactileShape">Tactile zone shape</label><select id="tactileShape"><option value="rect">Rectangle</option><option value="l">L-shaped</option></select></div>
           <div class="v2-row"><div class="v2-field"><label for="tactileW">Zone width (m)</label><input id="tactileW" type="number" min="0.3" max="5" step="0.1" value="1.2"></div><div class="v2-field"><label for="tactileD">Zone depth (m)</label><input id="tactileD" type="number" min="0.3" max="3" step="0.1" value="0.8"></div></div>
@@ -685,7 +687,7 @@
 
       document.getElementById('tbBizName').textContent = bizName;
       document.getElementById('tbAddress').textContent = bizAddress;
-      document.getElementById('tbWalkwaySummary').textContent = `• Min. Unobstructed Footway: ${clearWalkway.toFixed(2)}m ${isCompliant ? '(COMPLIANT)' : '(UNDER 2.0m)'}`;
+      document.getElementById('tbWalkwaySummary').textContent = `• Min. Unobstructed Footway: ${clearWalkway.toFixed(2)}m ${isCompliant ? '(MEETS TARGET)' : '(BELOW TARGET)'}`;
 
       const compBox = document.getElementById('complianceBox');
       if (isCompliant) {
@@ -886,7 +888,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const num = (id, fallback) => Math.max(0, parseFloat($(id)?.value) || fallback);
-  ['siteShape','returnW','returnD','clearanceTarget','autoBarrier','barrierGap','barrierSide','tactileOn','tactileW','tactileD','tactileShape'].forEach(id => {
+  ['siteShape','returnW','returnD','clearanceTarget','autoBarrier','barrierGap','barrierSide','barrierLength','barrierDepth','barrierPosition','tactileOn','tactileW','tactileD','tactileShape'].forEach(id => {
     const field = $(id);
     if (!field) return;
     field.addEventListener('input', () => renderAll());
@@ -896,38 +898,49 @@
   $('itemSeats').addEventListener('change', () => { const it=items.find(x=>x.id===selectedId); if(it && it.type==='customTable'){it.seats=Math.max(1,Math.min(6,+$('itemSeats').value||2));renderItems();} });
   $('loadProjectInput').addEventListener('change', async e => { const f=e.target.files?.[0]; if(!f)return; try{const data=JSON.parse(await f.text()); loadProjectData(data);}catch(err){alert('That project file could not be read. Please choose a saved Café Planner JSON file.');} e.target.value=''; });
 
-  const originalRenderAll = renderAll;
-  renderAll = function(){
+  let autoCount=0, edges=[], openings=[], undo=[], redo=[], drag=null;
+  const geometryIds=['siteShape','returnW','returnD','cafeLocation','sideLength','sideDepth','snapSize','frontageW','pavementD','cafeW','cafeD','cafeOffset'];
+  const val=(id,d=0)=>{const n=Number($(id).value);return Number.isFinite(n)&&$(id).value!==''?Math.max(0,n):d;};
+  const snapshot=()=>geometryIds.map(id=>$(id).value);
+  let previous=snapshot();
+  function restore(v){geometryIds.forEach((id,i)=>$(id).value=v[i]);previous=snapshot();renderAll();}
+  geometryIds.forEach(id=>$(id).addEventListener('change',()=>{undo.push(previous);redo=[];previous=snapshot();renderAll();}));
+  $('undoGeometry').onclick=()=>{if(undo.length){redo.push(snapshot());restore(undo.pop());}};
+  $('redoGeometry').onclick=()=>{if(redo.length){undo.push(snapshot());restore(redo.pop());}};
+  function openingControls(){ $('extraOpenings').replaceChildren();openings.forEach((o,i)=>{const row=document.createElement('div');row.className='v2-panel';row.innerHTML=`<label>Additional opening ${i+1}: boundary edge</label><select></select><label>Width (m)</label><input type="number" min="0" step="any"><label>Position along edge (%)</label><input type="range" min="0" max="100" step="1"><button type="button">Remove opening</button>`;const [sel,w,pos]=row.querySelectorAll('select,input');edges.forEach(e=>sel.add(new Option(e.name,e.name)));sel.value=o.edge;w.value=o.width;pos.value=o.pos;sel.onchange=()=>{o.edge=sel.value;renderAll();};w.oninput=()=>{o.width=Math.max(0,+w.value);renderAll();};pos.oninput=()=>{o.pos=+pos.value;renderAll();};row.querySelector('button').onclick=()=>{openings.splice(i,1);openingControls();renderAll();};$('extraOpenings').append(row);});}
+  $('addOpening').onclick=()=>{if(edges.length){openings.push({edge:edges[0].name,width:1,pos:50});openingControls();renderAll();}};
+  const originalRenderAll=renderAll;
+  renderAll=function(){
     originalRenderAll();
-    const layer=drawingLayer;
-    const fw=num('frontageW',6.5)*SCALE, pd=num('pavementD',4.2)*SCALE;
-    const rw=num('returnW',3)*SCALE, rd=num('returnD',2)*SCALE;
-    const shape=$('siteShape').value;
-    if(shape!=='straight'){
-      const x=ORIGIN_X,y=ORIGIN_Y;
-      let path='';
-      if(shape==='leftL') path=`M ${x} ${y} H ${x+fw} V ${y+pd} H ${x+rw} V ${y+pd+rd} H ${x} Z`;
-      if(shape==='rightL') path=`M ${x} ${y} H ${x+fw} V ${y+pd+rd} H ${x+fw-rw} V ${y+pd} H ${x} Z`;
-      if(shape==='chamfer') path=`M ${x} ${y} H ${x+fw-rw*.45} L ${x+fw} ${y+rd*.45} V ${y+pd} H ${x} Z`;
-      layer.insertAdjacentHTML('beforeend',`<path d="${path}" fill="rgba(148,163,184,.10)" stroke="#334155" stroke-width="2" stroke-dasharray="5,3"/><text x="${x+fw/2}" y="${y+pd+rd+18}" text-anchor="middle" font-size="10" fill="#475569">${shape==='chamfer'?'CHAMFERED CORNER PREMISES':'CORNER PREMISES / SIDE RETURN'}</text>`);
-    }
-    if($('tactileOn').checked){const tw=num('tactileW',1.2)*SCALE, td=num('tactileD',.8)*SCALE, tx=ORIGIN_X+fw*.42, ty=ORIGIN_Y+pd-td;const tactilePath=$('tactileShape').value==='l'?`M${tx} ${ty}h${tw}v${td*.35}h${tw*.45}v${td*.65}h-${tw}z`:`M${tx} ${ty}h${tw}v${td}h-${tw}z`;layer.insertAdjacentHTML('beforeend',`<path d="${tactilePath}" fill="url(#tactileDots)" stroke="#92400e" stroke-width="1.5"/><text x="${tx+tw/2}" y="${ty+td/2+3}" text-anchor="middle" font-size="9" font-weight="bold">TACTILE</text>`);}
+    const x=ORIGIN_X,y=ORIGIN_Y,F=val('frontageW',6)*100,P=val('pavementD',4)*100,R=val('returnW',3)*100,Q=val('returnD',2)*100;
+    const shape=$('siteShape').value,left=shape==='leftL',corner=shape!=='straight',ch=shape==='chamfer',side=left?x:x+F,sign=left?-1:1;
+    const cut=ch?Math.min(F/3,R/2,100):0;
+    const W=Math.min(F,val('cafeW',4)*100),H=val('cafeD',2)*100,O=Math.min(F-W,val('cafeOffset')*100),A=x+O,B=A+W,S=Math.min(R,val('sideLength',2)*100),T=val('sideDepth',1.5)*100;
+    const loc=corner?$('cafeLocation').value:'front',front=loc!=='side',sideOn=corner&&loc!=='front';
+    const building=left?`M${x} ${y-R} H${x+F} V${y} H${x} Z`:ch?`M${x} ${y-R} H${x+F} V${y-cut} L${x+F-cut} ${y} H${x} Z`:`M${x} ${y-(corner?R:35)} H${x+F} V${y} H${x} Z`;
+    let html=`<rect x="${x-(left?Q:0)}" y="${y-(corner?R:0)}" width="${F+(corner?Q:0)}" height="${P+(corner?R:0)}" fill="url(#paveDots)"/><path d="${building}" fill="url(#wallHatch)" stroke="#111" stroke-width="2"/><text x="${x+F/2}" y="${y-15}" text-anchor="middle" font-size="12">PREMISES</text>`;
+    html+=`<path d="M${x-(left?Q:0)} ${y+P} H${x+F+(!left&&corner?Q:0)} ${corner?`V${y-R}`:''}" fill="none" stroke="#111" stroke-width="3"/>`;
+    if(left)html+=`<path d="M${x-Q} ${y+P} V${y-R}" stroke="#111" stroke-width="3"/>`;
+    const door=x+Math.min(Math.max(0,F-100-cut),val('doorOffset',1)*100);html+=`<rect x="${door}" y="${y-20}" width="100" height="20" fill="white" stroke="#111"/><path d="M${door} ${y} A100 100 0 0 0 ${door+100} ${y+100} L${door+100} ${y} Z" fill="none" stroke="#2563eb" stroke-dasharray="4 3"/><text x="${door+50}" y="${y-5}" font-size="9" text-anchor="middle">ENTRANCE</text>`;
+    edges=[];const edge=(name,a,b)=>{if(Math.hypot(b[0]-a[0],b[1]-a[1])>.01)edges.push({name,a,b});};
+    const handle=(id,hx,hy,axis,mult)=>`<circle class="boundaryHandle" data-field="${id}" data-axis="${axis}" data-mult="${mult}" cx="${hx}" cy="${hy}" r="7" fill="white" stroke="#dc2626" stroke-width="2" style="cursor:move;touch-action:none"/>`;
+    const connected=front&&sideOn&&!ch&&(left?O<.01:Math.abs(B-x-F)<.01);
+    if(front){html+=`<rect x="${A}" y="${y}" width="${W}" height="${H}" fill="#dc2626" fill-opacity=".06" stroke="#dc2626" stroke-dasharray="7 4" stroke-width="2"/>`;edge('front',[A,y+H],[B,y+H]);edge('left',[A,y],[A,y+H]);edge('right',[B,y],[B,y+H]);html+=drawDimLine(A,y,B,y,(W/100).toFixed(2)+'m',18)+drawDimLine(B,y,B,y+H,(H/100).toFixed(2)+'m',25,true)+handle('cafeW',B,y+H/2,'x',1)+handle('cafeD',A+W/2,y+H,'y',1)+handle('cafeOffset',A,y+H/2,'x',1);}
+    if(sideOn){const sy=y-cut,outer=side+sign*T;html+=`<rect x="${Math.min(side,outer)}" y="${sy-S}" width="${T}" height="${S}" fill="#dc2626" fill-opacity=".06" stroke="#dc2626" stroke-dasharray="7 4" stroke-width="2"/>`;edge('side outer',[outer,sy-S],[outer,sy]);edge('side end',[side,sy-S],[outer,sy-S]);edge('side corner',[side,sy],[outer,sy]);html+=handle('sideDepth',outer,sy-S/2,'x',sign)+handle('sideLength',side+sign*T/2,sy-S,'y',-1);}
+    html+=drawDimLine(x,y,x,y+P,(P/100).toFixed(2)+'m',-35,true);
+    const clear=Math.min(front?(P-H)/100:Infinity,sideOn?(Q-T)/100:Infinity),target=val('clearanceTarget',2),ok=clear>=target;
+    $('complianceBox').className=ok?'compliance-ok':'compliance-warn';$('complianceBox').textContent=`Indicative geometric clearance: ${clear.toFixed(2)} m. ${ok?'Meets selected target.':'Below selected target.'} Excludes furniture and other obstructions; verify on site.`;$('tbWalkwaySummary').textContent=`• Geometric clearance: ${clear.toFixed(2)} m (verify obstructions)`;
+    if($('tactileOn').checked){const tw=val('tactileW',1.2)*100,td=val('tactileD',.8)*100,tx=x+F*.42,ty=y+P-td;html+=`<path d="${$('tactileShape').value==='l'?`M${tx} ${ty}h${tw}v${td*.35}h${-tw*.45}v${td*.65}h${-tw*.55}z`:`M${tx} ${ty}h${tw}v${td}h${-tw}z`}" fill="url(#tactileDots)" stroke="#92400e"/>`;}
+    drawingLayer.innerHTML=html;
+    const sel=$('barrierSide'),old=sel.value;sel.replaceChildren();edges.forEach(e=>sel.add(new Option(e.name,e.name)));if(edges.some(e=>e.name===old))sel.value=old;
     renderV2Barrier();
   };
-  function renderV2Barrier(){
-    const old=document.getElementById('autoBarrierLayer'); if(old)old.remove();
-    if(!$('autoBarrier').checked)return;
-    const fw=num('frontageW',6.5)*SCALE, cd=Math.min(num('cafeD',2),num('pavementD',4.2))*SCALE;
-    const cw=Math.min(num('cafeW',5),num('frontageW',6.5))*SCALE, off=Math.min(num('cafeOffset',.7),num('frontageW',6.5)-cw)*SCALE;
-    const x=ORIGIN_X+off,y=ORIGIN_Y,w=cw,h=cd,g=Math.min(num('barrierGap',.9)*SCALE,Math.min(w,h)*.8),side=$('barrierSide').value;
-    const seg=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#0f766e" stroke-width="7" stroke-linecap="square"/>`;
-    let html='';
-    if(side==='front'){html+=seg(x,y,x+w/2-g/2,y)+seg(x+w/2+g/2,y,x+w,y);html+=seg(x,y,x,y+h)+seg(x+w,y,x+w,y+h)+seg(x,y+h,x+w,y+h);}
-    if(side==='left'){html+=seg(x,y,x+w,y)+seg(x+w,y,x+w,y+h)+seg(x,y+h,x+w,y+h)+seg(x,y,x,y+h/2-g/2)+seg(x,y+h/2+g/2,x,y+h);}
-    if(side==='right'){html+=seg(x,y,x+w,y)+seg(x,y,x,y+h)+seg(x,y+h,x+w,y+h)+seg(x+w,y,x+w,y+h/2-g/2)+seg(x+w,y+h/2+g/2,x+w,y+h);}
-    const gEl=document.createElementNS('http://www.w3.org/2000/svg','g');gEl.id='autoBarrierLayer';gEl.innerHTML=html+`<text x="${x+w/2}" y="${y+h+13}" text-anchor="middle" font-size="9" fill="#0f766e">REMOVABLE BARRIER · ${($('barrierGap').value||.9)}m ACCESS OPENING</text>`;drawingLayer.appendChild(gEl);
-  }
-
+  function renderV2Barrier(){autoCount=0;let html='',unused=0;const L=val('barrierLength',1.5)*100,D=val('barrierDepth',.4)*100;const summary=$('barrierSummary');if(!$('autoBarrier').checked||L<10||D<1){summary.textContent='Automatic enclosure off or invalid dimensions.';renderItems();return;}
+    for(const e of edges){const [x,y]=e.a,dx=e.b[0]-x,dy=e.b[1]-y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;let gaps=[];if(e.name===$('barrierSide').value){const g=Math.min(len,val('barrierGap')*100),n=Math.floor((len-g)/L),slider=$('barrierPosition');slider.max=n;const k=Math.min(n,+slider.value);gaps.push([Math.max(0,(len-g-n*L)/2+k*L),g]);}for(const o of openings.filter(o=>o.edge===e.name)){const g=Math.min(len,o.width*100);gaps.push([(len-g)*o.pos/100,g]);}gaps.sort((a,b)=>a[0]-b[0]);let end=0;const run=(a,b)=>{const n=Math.floor((b-a+1e-7)/L),r=Math.max(0,b-a-n*L);unused+=r;autoCount+=n;for(let i=0;i<n;i++){const p=a+r/2+i*L;html+=`<g transform="translate(${x+ux*p} ${y+uy*p}) rotate(${Math.atan2(dy,dx)*180/Math.PI})"><rect width="${L}" y="${-D/2}" height="${D}" fill="#e2e8f0" stroke="#334155"/><line x2="${L}" stroke="#334155" stroke-width="3"/></g>`;}};for(const [a,g] of gaps){if(a>end)run(end,a);end=Math.max(end,a+g);}if(end<len)run(end,len);}
+    drawingLayer.insertAdjacentHTML('beforeend',`<g pointer-events="none">${html}</g>`);summary.textContent=`${autoCount} fixed barriers × ${(L/100).toFixed(2)} m. Unfilled boundary: ${(unused/100).toFixed(2)} m. Review gaps and access.`;renderItems();}
+  svg.addEventListener('pointerdown',e=>{const h=e.target.closest('.boundaryHandle');if(!h)return;e.preventDefault();e.stopImmediatePropagation();drag={id:h.dataset.field,axis:h.dataset.axis,mult:+h.dataset.mult,start:getPointerPosition(e),value:val(h.dataset.field),before:snapshot()};svg.setPointerCapture(e.pointerId);},true);
+  svg.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const p=getPointerPosition(e),step=val('snapSize',10);$(drag.id).value=Math.max(drag.id==='cafeOffset'?0:.1,Math.round((drag.value*100+(p[drag.axis]-drag.start[drag.axis])*drag.mult)/step)*step/100);renderAll();});
+  svg.addEventListener('pointerup',()=>{if(drag){undo.push(drag.before);redo=[];previous=snapshot();drag=null;}});
   const oldItemSVG=getItemSVG;
   getItemSVG=function(item){
     const scale=item.scale||1;
@@ -951,18 +964,18 @@
     let tables=0,chairs=0,bins=0,street=0;
     items.forEach(i=>{if(['bistro2','table4','customTable'].includes(i.type)){tables++;chairs+=i.type==='bistro2'?2:i.type==='table4'?4:(i.seats||3);}if(i.type==='bin')bins++;if(['lamppost','tree','phonebox','utility'].includes(i.type))street++;});
     $('tbScheduleLine1').textContent=`• Tables: ${tables} | Chairs: ${chairs}`;
-    $('tbScheduleLine2').textContent=`• Barriers: ${items.filter(i=>i.type==='barrier').length} | Planters: ${items.filter(i=>i.type==='planter').length} | Bins: ${bins} | Street features: ${street}`;
+    $('tbScheduleLine2').textContent=`• Barriers: ${items.filter(i=>i.type==='barrier').length+autoCount} | Planters: ${items.filter(i=>i.type==='planter').length} | Bins: ${bins} | Street features: ${street}`;
     const it=items.find(x=>x.id===selectedId);$('v2Edit').classList.toggle('hidden',!it);if(it){$('itemScale').value=Math.round((it.scale||1)*100);$('itemSeats').value=it.seats||3;$('itemSeats').disabled=it.type!=='customTable';}
   };
   const oldAddItem=addItem;
   addItem=function(type){if(type==='tactile'){const it={id:Date.now(),type,x:ORIGIN_X+240,y:ORIGIN_Y+240,rot:0,shape:$('tactileShape').value,scale:1};items.push(it);selectedId=it.id;renderItems();return;}if(type==='customTable'){const it={id:Date.now(),type,x:ORIGIN_X+220,y:ORIGIN_Y+120,rot:0,seats:+$('newSeats').value||3,shape:$('newTableShape').value,scale:1};items.push(it);selectedId=it.id;renderItems();return;}oldAddItem(type);};
-  window.saveProject=function(){const data={format:'belfast-pavement-cafe-plan',version:2,fields:Object.fromEntries(['bizName','bizAddress','frontageW','pavementD','cafeW','cafeD','cafeOffset','doorOffset','siteShape','returnW','returnD','clearanceTarget','autoBarrier','barrierGap','barrierSide','tactileOn','tactileW','tactileD','tactileShape'].map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value])),items};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pavement-cafe-project.json';a.click();URL.revokeObjectURL(a.href);};
-  window.loadProjectData=function(data){if(!data||data.format!=='belfast-pavement-cafe-plan'||!Array.isArray(data.items)||!data.fields)throw Error('Invalid project');Object.entries(data.fields).forEach(([id,v])=>{const el=$(id);if(el){if(el.type==='checkbox')el.checked=!!v;else el.value=v;}});items=data.items.filter(i=>i&&Number.isFinite(+i.x)&&Number.isFinite(+i.y)&&typeof i.type==='string').map(i=>({...i,id:Number(i.id)||Date.now()+Math.random()}));selectedId=null;renderAll();};
+  window.saveProject=function(){const data={format:'belfast-pavement-cafe-plan',version:2.1,openings,fields:Object.fromEntries(['bizName','bizAddress','frontageW','pavementD','cafeW','cafeD','cafeOffset','doorOffset','siteShape','returnW','returnD','clearanceTarget','autoBarrier','barrierGap','barrierSide','barrierLength','barrierDepth','barrierPosition','tactileOn','tactileW','tactileD','tactileShape','cafeLocation','sideLength','sideDepth','snapSize'].map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value])),items};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pavement-cafe-project.json';a.click();URL.revokeObjectURL(a.href);};
+  window.loadProjectData=function(data){if(!data||data.format!=='belfast-pavement-cafe-plan'||!Array.isArray(data.items)||!data.fields)throw Error('Invalid project');Object.entries(data.fields).forEach(([id,v])=>{const el=$(id);if(el){if(el.type==='checkbox')el.checked=!!v;else el.value=v;}});items=data.items.filter(i=>i&&Number.isFinite(+i.x)&&Number.isFinite(+i.y)&&typeof i.type==='string').map(i=>({...i,id:Number(i.id)||Date.now()+Math.random()}));selectedId=null;openings=Array.isArray(data.openings)?data.openings:[];renderAll();openingControls();};
   window.resetLayout=function(){if(!confirm('Reset the furniture layout to the original example?'))return;items=[{id:1,type:'bistro2',x:340,y:270,rot:0},{id:2,type:'bistro2',x:510,y:270,rot:0},{id:3,type:'barrier',x:330,y:375,rot:0},{id:4,type:'barrier',x:490,y:375,rot:0}];selectedId=null;renderAll();};
-  renderAll();
+  renderAll();openingControls();
 })();
 </script>
 
-</body>
+<style>@media print{.boundaryHandle{display:none}}</style></body>
 
 </html>
