@@ -627,7 +627,9 @@
     document.getElementById('tbDate').textContent = new Date().toLocaleDateString('en-GB');
 
     ['bizName', 'bizAddress', 'frontageW', 'pavementD', 'cafeW', 'cafeD', 'cafeOffset', 'doorOffset'].forEach(id => {
-      document.getElementById(id).addEventListener('input', renderAll);
+      const field = document.getElementById(id);
+      field.addEventListener('input', () => renderAll());
+      field.addEventListener('change', () => renderAll());
     });
 
     document.getElementById('photoInput').addEventListener('change', (e) => {
@@ -884,7 +886,12 @@
 (() => {
   const $ = id => document.getElementById(id);
   const num = (id, fallback) => Math.max(0, parseFloat($(id)?.value) || fallback);
-  ['siteShape','returnW','returnD','clearanceTarget','autoBarrier','barrierGap','barrierSide','tactileOn','tactileW','tactileD','tactileShape'].forEach(id => $(id)?.addEventListener('input', renderAll));
+  ['siteShape','returnW','returnD','clearanceTarget','autoBarrier','barrierGap','barrierSide','tactileOn','tactileW','tactileD','tactileShape'].forEach(id => {
+    const field = $(id);
+    if (!field) return;
+    field.addEventListener('input', () => renderAll());
+    field.addEventListener('change', () => renderAll());
+  });
   $('itemScale').addEventListener('change', () => { const it=items.find(x=>x.id===selectedId); if(it){it.scale=Math.max(.5,Math.min(2,(+ $('itemScale').value||100)/100));renderItems();} });
   $('itemSeats').addEventListener('change', () => { const it=items.find(x=>x.id===selectedId); if(it && it.type==='customTable'){it.seats=Math.max(1,Math.min(6,+$('itemSeats').value||2));renderItems();} });
   $('loadProjectInput').addEventListener('change', async e => { const f=e.target.files?.[0]; if(!f)return; try{const data=JSON.parse(await f.text()); loadProjectData(data);}catch(err){alert('That project file could not be read. Please choose a saved Café Planner JSON file.');} e.target.value=''; });
