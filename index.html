@@ -14,7 +14,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Offline support unavailable:', err));
+        navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).catch(err => console.warn('Offline support unavailable:', err));
       });
     }
   </script>
@@ -335,7 +335,7 @@
     @media print {
       @page {
         size: A3 landscape;
-        margin: 5mm;
+        margin: 0;
       }
 
       body {
@@ -352,15 +352,15 @@
         padding: 0 !important;
         background: #fff !important;
         width: 100% !important;
-        height: 100vh !important;
+        height: auto !important;
       }
 
       svg#arch-sheet {
-        width: 100% !important;
-        height: auto !important;
-        max-height: 98vh !important;
+        width: 420mm !important;
+        height: 297mm !important;
+        max-height: none !important;
         box-shadow: none !important;
-        border: 1px solid #000 !important;
+        border: none !important;
       }
 
       #photoUnderlay {
@@ -389,7 +389,7 @@
   <aside>
     <div class="header">
       <div>
-        <h1>Belfast Pavement Café Plan Builder · V2</h1>
+        <h1>Belfast Pavement Café Plan Builder · V2.1.1</h1>
         <p>1:50 Scale Architectural Site Plan Tool</p>
       </div>
       <button onclick="window.print()" class="btn-export-sm">Export PDF</button>
@@ -530,11 +530,11 @@
       <rect x="20" y="20" width="1360" height="950" fill="none" stroke="#000" stroke-width="2" />
       <rect x="28" y="28" width="1344" height="934" fill="none" stroke="#000" stroke-width="0.75" />
 
-      <image id="photoUnderlay" x="160" y="180" width="650" height="420" opacity="0.28"
+      <g id="siteViewport"><image id="photoUnderlay" x="160" y="180" width="650" height="420" opacity="0.28"
         preserveAspectRatio="xMidYMid slice" class="hidden" />
 
       <g id="drawingLayer"></g>
-      <g id="itemsLayer"></g>
+      <g id="itemsLayer"></g></g>
 
       <!-- NORTH ARROW & SCALE BAR -->
       <g transform="translate(65, 860)">
@@ -543,7 +543,7 @@
         <text x="25" y="62" text-anchor="middle" font-size="12" font-weight="bold">NORTH</text>
 
         <g transform="translate(80, 15)">
-          <text x="0" y="-6" font-size="11" font-weight="bold">SCALE 1:50 @ A3 (METERS)</text>
+          <text id="scaleCaption" x="0" y="-6" font-size="11" font-weight="bold">SCALE 1:50 @ A3 (METRES)</text>
           <rect x="0" y="0" width="100" height="8" fill="#000" stroke="#000" />
           <rect x="100" y="0" width="100" height="8" fill="#fff" stroke="#000" />
           <rect x="200" y="0" width="100" height="8" fill="#000" stroke="#000" />
@@ -598,7 +598,7 @@
           2.20m</text>
 
         <text x="10" y="158" font-size="9" fill="#475569">SCALE</text>
-        <text x="10" y="178" font-size="12" font-weight="bold">1:50 @ A3</text>
+        <text id="scaleTitle" x="10" y="178" font-size="12" font-weight="bold">1:50 @ A3</text>
 
         <text x="220" y="158" font-size="9" fill="#475569">DATE</text>
         <text id="tbDate" x="220" y="178" font-size="12" font-weight="bold"></text>
@@ -613,9 +613,7 @@
 
     let items = [
       { id: 1, type: 'bistro2', x: 340, y: 270, rot: 0 },
-      { id: 2, type: 'bistro2', x: 510, y: 270, rot: 0 },
-      { id: 3, type: 'barrier', x: 330, y: 375, rot: 0 },
-      { id: 4, type: 'barrier', x: 490, y: 375, rot: 0 }
+      { id: 2, type: 'bistro2', x: 510, y: 270, rot: 0 }
     ];
     let selectedId = null;
     let draggingItem = null;
@@ -833,7 +831,7 @@
     }
 
     function getPointerPosition(evt) {
-      const CTM = svg.getScreenCTM();
+      const CTM = document.getElementById("siteViewport").getScreenCTM();
       const clientX = evt.touches && evt.touches[0] ? evt.touches[0].clientX : evt.clientX;
       const clientY = evt.touches && evt.touches[0] ? evt.touches[0].clientY : evt.clientY;
       return {
@@ -869,7 +867,7 @@
       }
     }
 
-    function handleEnd() { draggingItem = null; }
+    function handleEnd() { if(draggingItem){draggingItem = null;renderItems();} }
 
     svg.addEventListener('mousedown', handleStart);
     svg.addEventListener('mousemove', handleMove);
@@ -904,6 +902,7 @@
   const snapshot=()=>geometryIds.map(id=>$(id).value);
   let previous=snapshot();
   function restore(v){geometryIds.forEach((id,i)=>$(id).value=v[i]);previous=snapshot();renderAll();}
+  geometryIds.forEach(id=>$(id).addEventListener('input',()=>renderAll()));
   geometryIds.forEach(id=>$(id).addEventListener('change',()=>{undo.push(previous);redo=[];previous=snapshot();renderAll();}));
   $('undoGeometry').onclick=()=>{if(undo.length){redo.push(snapshot());restore(undo.pop());}};
   $('redoGeometry').onclick=()=>{if(redo.length){undo.push(snapshot());restore(redo.pop());}};
@@ -915,12 +914,14 @@
     const x=ORIGIN_X,y=ORIGIN_Y,F=val('frontageW',6)*100,P=val('pavementD',4)*100,R=val('returnW',3)*100,Q=val('returnD',2)*100;
     const shape=$('siteShape').value,left=shape==='leftL',corner=shape!=='straight',ch=shape==='chamfer',side=left?x:x+F,sign=left?-1:1;
     const cut=ch?Math.min(F/3,R/2,100):0;
-    const W=Math.min(F,val('cafeW',4)*100),H=val('cafeD',2)*100,O=Math.min(F-W,val('cafeOffset')*100),A=x+O,B=A+W,S=Math.min(R,val('sideLength',2)*100),T=val('sideDepth',1.5)*100;
+    const W=Math.min(F-cut,val('cafeW',4)*100),H=val('cafeD',2)*100,O=Math.min(F-cut-W,val('cafeOffset')*100),A=x+O,B=A+W,S=Math.min(R-cut,val('sideLength',2)*100),T=val('sideDepth',1.5)*100;
     const loc=corner?$('cafeLocation').value:'front',front=loc!=='side',sideOn=corner&&loc!=='front';
-    const building=left?`M${x} ${y-R} H${x+F} V${y} H${x} Z`:ch?`M${x} ${y-R} H${x+F} V${y-cut} L${x+F-cut} ${y} H${x} Z`:`M${x} ${y-(corner?R:35)} H${x+F} V${y} H${x} Z`;
-    let html=`<rect x="${x-(left?Q:0)}" y="${y-(corner?R:0)}" width="${F+(corner?Q:0)}" height="${P+(corner?R:0)}" fill="url(#paveDots)"/><path d="${building}" fill="url(#wallHatch)" stroke="#111" stroke-width="2"/><text x="${x+F/2}" y="${y-15}" text-anchor="middle" font-size="12">PREMISES</text>`;
-    html+=`<path d="M${x-(left?Q:0)} ${y+P} H${x+F+(!left&&corner?Q:0)} ${corner?`V${y-R}`:''}" fill="none" stroke="#111" stroke-width="3"/>`;
-    if(left)html+=`<path d="M${x-Q} ${y+P} V${y-R}" stroke="#111" stroke-width="3"/>`;
+    const top=y-(corner?R:70), extension=100;
+    const building=left?`M${x} ${top} H${x+F+extension} V${y} H${x} Z`:ch?`M${x-extension} ${top} H${x+F} V${y-cut} L${x+F-cut} ${y} H${x-extension} Z`:shape==='rightL'?`M${x-extension} ${top} H${x+F} V${y} H${x-extension} Z`:`M${x} ${top} H${x+F} V${y} H${x} Z`;
+    let html=`<rect x="${x-(left?Q:0)}" y="${top}" width="${F+(corner?Q:0)}" height="${y+P-top}" fill="url(#paveDots)"/><path d="${building}" fill="url(#wallHatch)" stroke="#111" stroke-width="2"/><text x="${x+F/2}" y="${y-30}" text-anchor="middle" font-size="12">PREMISES</text>`;
+    html+=`<path d="M${left?x-Q:x-(corner?extension:30)} ${y+P} H${!left&&corner?x+F+Q:x+F+(left?extension:30)} ${!left&&corner?`V${top}`:''}" fill="none" stroke="#111" stroke-width="3"/>`;
+    if(left)html+=`<path d="M${x-Q} ${y+P} V${top}" stroke="#111" stroke-width="3"/>`;
+    if(corner)html+=`<text x="${side+sign*Q/2}" y="${top+20}" text-anchor="middle" font-size="11">SIDE FOOTWAY</text>`;
     const door=x+Math.min(Math.max(0,F-100-cut),val('doorOffset',1)*100);html+=`<rect x="${door}" y="${y-20}" width="100" height="20" fill="white" stroke="#111"/><path d="M${door} ${y} A100 100 0 0 0 ${door+100} ${y+100} L${door+100} ${y} Z" fill="none" stroke="#2563eb" stroke-dasharray="4 3"/><text x="${door+50}" y="${y-5}" font-size="9" text-anchor="middle">ENTRANCE</text>`;
     edges=[];const edge=(name,a,b)=>{if(Math.hypot(b[0]-a[0],b[1]-a[1])>.01)edges.push({name,a,b});};
     const handle=(id,hx,hy,axis,mult)=>`<circle class="boundaryHandle" data-field="${id}" data-axis="${axis}" data-mult="${mult}" cx="${hx}" cy="${hy}" r="7" fill="white" stroke="#dc2626" stroke-width="2" style="cursor:move;touch-action:none"/>`;
@@ -934,13 +935,14 @@
     drawingLayer.innerHTML=html;
     const sel=$('barrierSide'),old=sel.value;sel.replaceChildren();edges.forEach(e=>sel.add(new Option(e.name,e.name)));if(edges.some(e=>e.name===old))sel.value=old;
     renderV2Barrier();
+    if(!drag)fitSite();
   };
   function renderV2Barrier(){autoCount=0;let html='',unused=0;const L=val('barrierLength',1.5)*100,D=val('barrierDepth',.4)*100;const summary=$('barrierSummary');if(!$('autoBarrier').checked||L<10||D<1){summary.textContent='Automatic enclosure off or invalid dimensions.';renderItems();return;}
-    for(const e of edges){const [x,y]=e.a,dx=e.b[0]-x,dy=e.b[1]-y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;let gaps=[];if(e.name===$('barrierSide').value){const g=Math.min(len,val('barrierGap')*100),n=Math.floor((len-g)/L),slider=$('barrierPosition');slider.max=n;const k=Math.min(n,+slider.value);gaps.push([Math.max(0,(len-g-n*L)/2+k*L),g]);}for(const o of openings.filter(o=>o.edge===e.name)){const g=Math.min(len,o.width*100);gaps.push([(len-g)*o.pos/100,g]);}gaps.sort((a,b)=>a[0]-b[0]);let end=0;const run=(a,b)=>{const n=Math.floor((b-a+1e-7)/L),r=Math.max(0,b-a-n*L);unused+=r;autoCount+=n;for(let i=0;i<n;i++){const p=a+r/2+i*L;html+=`<g transform="translate(${x+ux*p} ${y+uy*p}) rotate(${Math.atan2(dy,dx)*180/Math.PI})"><rect width="${L}" y="${-D/2}" height="${D}" fill="#e2e8f0" stroke="#334155"/><line x2="${L}" stroke="#334155" stroke-width="3"/></g>`;}};for(const [a,g] of gaps){if(a>end)run(end,a);end=Math.max(end,a+g);}if(end<len)run(end,len);}
+    for(const e of edges){const [x,y]=e.a,dx=e.b[0]-x,dy=e.b[1]-y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;let gaps=[];if(e.name===$('barrierSide').value){const g=Math.min(len,val('barrierGap')*100),n=Math.floor((len-g)/L),slider=$('barrierPosition');slider.max=n;const k=Math.min(n,+slider.value);gaps.push([Math.max(0,(len-g-n*L)/2+k*L),g]);}for(const o of openings.filter(o=>o.edge===e.name)){const g=Math.min(len,o.width*100);gaps.push([(len-g)*o.pos/100,g]);}gaps.sort((a,b)=>a[0]-b[0]);let end=0;const run=(a,b)=>{const n=Math.floor((b-a+1e-7)/L),r=Math.max(0,b-a-n*L);unused+=r;autoCount+=n;for(let i=0;i<n;i++){const p=a+r/2+i*L;html+=`<g transform="translate(${x+ux*p} ${y+uy*p}) rotate(${Math.atan2(dy,dx)*180/Math.PI})"><rect width="${L}" y="${-D/2}" height="${D}" fill="white" stroke="#334155" stroke-width="1"/><line x2="${L}" stroke="#334155" stroke-width="3"/><circle r="3" fill="#334155"/><circle cx="${L}" r="3" fill="#334155"/></g>`;}};for(const [a,g] of gaps){if(a>end)run(end,a);end=Math.max(end,a+g);}if(end<len)run(end,len);}
     drawingLayer.insertAdjacentHTML('beforeend',`<g pointer-events="none">${html}</g>`);summary.textContent=`${autoCount} fixed barriers × ${(L/100).toFixed(2)} m. Unfilled boundary: ${(unused/100).toFixed(2)} m. Review gaps and access.`;renderItems();}
   svg.addEventListener('pointerdown',e=>{const h=e.target.closest('.boundaryHandle');if(!h)return;e.preventDefault();e.stopImmediatePropagation();drag={id:h.dataset.field,axis:h.dataset.axis,mult:+h.dataset.mult,start:getPointerPosition(e),value:val(h.dataset.field),before:snapshot()};svg.setPointerCapture(e.pointerId);},true);
   svg.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const p=getPointerPosition(e),step=val('snapSize',10);$(drag.id).value=Math.max(drag.id==='cafeOffset'?0:.1,Math.round((drag.value*100+(p[drag.axis]-drag.start[drag.axis])*drag.mult)/step)*step/100);renderAll();});
-  svg.addEventListener('pointerup',()=>{if(drag){undo.push(drag.before);redo=[];previous=snapshot();drag=null;}});
+  svg.addEventListener('pointerup',()=>{if(drag){undo.push(drag.before);redo=[];previous=snapshot();drag=null;renderAll();}});
   const oldItemSVG=getItemSVG;
   getItemSVG=function(item){
     const scale=item.scale||1;
@@ -958,9 +960,19 @@
     if(extras[item.type])return extras[item.type];
     return `<g transform="scale(${scale})">${oldItemSVG(item)||''}</g>`;
   };
+  function fitSite(){
+    const group=$('siteViewport'), a=drawingLayer.getBBox(), b=itemsLayer.getBBox();
+    const boxes=[a];if(items.length)boxes.push(b);
+    const l=Math.min(...boxes.map(q=>q.x))-15,t=Math.min(...boxes.map(q=>q.y))-15,r=Math.max(...boxes.map(q=>q.x+q.width))+15,bot=Math.max(...boxes.map(q=>q.y+q.height))+15;
+    const needed=Math.max((r-l)/1000,(bot-t)/700);const denominator=[50,100,200,250,500,1000,2000].find(d=>10/0.3/d<=1/Math.max(needed,0.0001))||Math.ceil(10/0.3*needed/1000)*1000;
+    const k=10/0.3/denominator;group.setAttribute('transform',`translate(${45-l*k} ${45-t*k}) scale(${k})`);
+    $('scaleCaption').textContent=`SCALE 1:${denominator} @ A3 (METRES)`;$('scaleTitle').textContent=`1:${denominator} @ A3`;
+    const bar=$('scaleCaption').parentNode;Array.from(bar.querySelectorAll('text')).slice(1).forEach((el,i)=>el.textContent=i?`${+(i*100/(100*k)).toFixed(2)}m`:'0');
+  }
   const oldRenderItems=renderItems;
   renderItems=function(){
     oldRenderItems();
+    if(!drag && !draggingItem)fitSite();
     let tables=0,chairs=0,bins=0,street=0;
     items.forEach(i=>{if(['bistro2','table4','customTable'].includes(i.type)){tables++;chairs+=i.type==='bistro2'?2:i.type==='table4'?4:(i.seats||3);}if(i.type==='bin')bins++;if(['lamppost','tree','phonebox','utility'].includes(i.type))street++;});
     $('tbScheduleLine1').textContent=`• Tables: ${tables} | Chairs: ${chairs}`;
@@ -971,7 +983,7 @@
   addItem=function(type){if(type==='tactile'){const it={id:Date.now(),type,x:ORIGIN_X+240,y:ORIGIN_Y+240,rot:0,shape:$('tactileShape').value,scale:1};items.push(it);selectedId=it.id;renderItems();return;}if(type==='customTable'){const it={id:Date.now(),type,x:ORIGIN_X+220,y:ORIGIN_Y+120,rot:0,seats:+$('newSeats').value||3,shape:$('newTableShape').value,scale:1};items.push(it);selectedId=it.id;renderItems();return;}oldAddItem(type);};
   window.saveProject=function(){const data={format:'belfast-pavement-cafe-plan',version:2.1,openings,fields:Object.fromEntries(['bizName','bizAddress','frontageW','pavementD','cafeW','cafeD','cafeOffset','doorOffset','siteShape','returnW','returnD','clearanceTarget','autoBarrier','barrierGap','barrierSide','barrierLength','barrierDepth','barrierPosition','tactileOn','tactileW','tactileD','tactileShape','cafeLocation','sideLength','sideDepth','snapSize'].map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value])),items};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pavement-cafe-project.json';a.click();URL.revokeObjectURL(a.href);};
   window.loadProjectData=function(data){if(!data||data.format!=='belfast-pavement-cafe-plan'||!Array.isArray(data.items)||!data.fields)throw Error('Invalid project');Object.entries(data.fields).forEach(([id,v])=>{const el=$(id);if(el){if(el.type==='checkbox')el.checked=!!v;else el.value=v;}});items=data.items.filter(i=>i&&Number.isFinite(+i.x)&&Number.isFinite(+i.y)&&typeof i.type==='string').map(i=>({...i,id:Number(i.id)||Date.now()+Math.random()}));selectedId=null;openings=Array.isArray(data.openings)?data.openings:[];renderAll();openingControls();};
-  window.resetLayout=function(){if(!confirm('Reset the furniture layout to the original example?'))return;items=[{id:1,type:'bistro2',x:340,y:270,rot:0},{id:2,type:'bistro2',x:510,y:270,rot:0},{id:3,type:'barrier',x:330,y:375,rot:0},{id:4,type:'barrier',x:490,y:375,rot:0}];selectedId=null;renderAll();};
+  window.resetLayout=function(){if(!confirm('Reset the furniture layout to the original example?'))return;items=[{id:1,type:'bistro2',x:340,y:270,rot:0},{id:2,type:'bistro2',x:510,y:270,rot:0}];selectedId=null;renderAll();};
   renderAll();openingControls();
 })();
 </script>
